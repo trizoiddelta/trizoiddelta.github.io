@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Procedural Tree Simulation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #0a0c08;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+    }
+
+    #canvas-container {
+      position: fixed;
+      top: 0; left: 0;
+      width: calc(100vw - 280px);  /* leave room for control panel */
+      height: 100vh;
+    }
+
+    #tree-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #ui-container {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    /* All UI children inside #ui-container re-enable pointer events */
+    #ui-container > * { pointer-events: auto; }
+
+    /* Loading screen */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #0a0c08;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      color: #8cba8c;
+      gap: 16px;
+      transition: opacity 0.5s;
+    }
+
+    #loading-screen h1 {
+      font-size: 18px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    #loading-screen p {
+      font-size: 11px;
+      color: #556655;
+      letter-spacing: 0.1em;
+    }
+
+    .loading-bar-bg {
+      width: 240px; height: 2px;
+      background: rgba(140,186,140,0.15);
+    }
+    .loading-bar-fill {
+      height: 100%;
+      background: #8cba8c;
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    #webgl-error {
+      position: fixed;
+      inset: 0;
+      background: #0a0c08;
+      color: #ff8080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      z-index: 300;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading screen -->
+  <div id="loading-screen">
+    <h1>Procedural Tree Simulation</h1>
+    <div class="loading-bar-bg"><div class="loading-bar-fill" id="loading-bar"></div></div>
+    <p id="loading-text">Initializing WebGL 2.0...</p>
+  </div>
+
+  <!-- WebGL error fallback -->
+  <div id="webgl-error">
+    <div>
+      <h2>WebGL 2.0 Required</h2>
+      <p style="margin-top:12px;font-size:13px;color:#aaa">
+        This simulation requires WebGL 2.0.<br>
+        Please use a modern browser (Chrome 57+, Firefox 51+, Safari 15+).
+      </p>
+    </div>
+  </div>
+
+  <!-- Render surface -->
+  <div id="canvas-container">
+    <canvas id="tree-canvas"></canvas>
+  </div>
+
+  <!-- UI overlay -->
+  <div id="ui-container"></div>
+
+  <script type="module">
+    import { UI } from './src/ui/UI.js';
+
+    // -------------------------------------------------------------------------
+    // Boot sequence
+    // -------------------------------------------------------------------------
+
+    const canvas = document.getElementById('tree-canvas');
+    const uiContainer = document.getElementById('ui-container');
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingBar = document.getElementById('loading-bar');
+    const loadingText = document.getElementById('loading-text');
+
+    function setProgress(pct, text) {
+      loadingBar.style.width = `${pct}%`;
+      loadingText.textContent = text;
+    }
+
+    async function boot() {
+      // Check WebGL 2.0 support
+      setProgress(10, 'Checking WebGL 2.0 support...');
+      const testCanvas = document.createElement('canvas');
+      const testGL = testCanvas.getContext('webgl2');
+      if (!testGL) {
+        document.getElementById('webgl-error').style.display = 'flex';
+        loadingScreen.style.display = 'none';
+        return;
+      }
+
+      setProgress(40, 'Loading simulation modules...');
+      await new Promise(r => setTimeout(r, 50)); // yield to allow paint
+
+      setProgress(70, 'Building UI...');
+      const ui = new UI(uiContainer, canvas);
+
+      setProgress(90, 'Preparing default tree...');
+      await new Promise(r => setTimeout(r, 50));
+
+      // Hide loading screen
+      setProgress(100, 'Ready');
+      await new Promise(r => setTimeout(r, 200));
+      loadingScreen.style.opacity = '0';
+      setTimeout(() => { loadingScreen.style.display = 'none'; }, 500);
+
+      // Auto-init with default species
+      document.getElementById('btn-init')?.click();
+    }
+
+    boot().catch(err => {
+      document.getElementById('loading-text').textContent = `Error: ${err.message}`;
+      console.error('Boot failed:', err);
+    });
+  </script>
+</body>
+</html>
